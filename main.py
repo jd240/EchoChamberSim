@@ -30,7 +30,7 @@ if __name__ == "__main__":
     parser.add_argument("--network_type", default="scale_free", choices=["small_world", "scale_free", "random"],
                         help="Type of network structure to use.")
     parser.add_argument("--num_agents", default=50, type=int, help="Number of agents in the network.")
-    parser.add_argument("--step_count", default=30, type=int, help="Total number of steps the simulation should run.")
+    parser.add_argument("--step_count", default=10, type=int, help="Total number of steps the simulation should run.")
     parser.add_argument("--no_of_runs", default=1, type=int, help="Total number of times you want to run this code.")
     parser.add_argument("--offset", default=0, type=int, help="Offset for loading a checkpoint.")
     parser.add_argument("--load_from_run", default=0, type=int, help="Specify run # to load checkpoint from.")
