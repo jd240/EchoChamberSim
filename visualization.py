@@ -50,8 +50,8 @@ print(f"Parameters: {args}")
 args.max_interactions = -1
 # for args.network_type in ["small_world", "scale_free", "random"]:
 for args.network_type in ["scale_free"]:
-    # for args.recommendation in ["random", "similarity"]:
-    for args.recommendation in ["similarity"]:
+    for args.recommendation in ["random", "similarity"]:
+    #for args.recommendation in ["similarity"]:
     # for args.recommendation in ["random"]:
         # for args.topic in ['ai', 'euthanasia', 'lifespan']:
         for args.topic in ['euthanasia']:
@@ -64,10 +64,13 @@ for args.network_type in ["scale_free"]:
             if args.mitigation_perspectives_file is not None:
                 args.exp_name += "_with_mitigation_perspectives"
 
-            args.exp_dir = f"experiments_{args.gpt_model}_formal/{args.network_type}/{args.topic}"
+            args.exp_dir = f"experiments_{args.gpt_model}/{args.network_type}/{args.topic}"
             exp_path = os.path.join(args.exp_dir, args.exp_name)
 
-            network_file_path = f"./data/{args.network_type}_network_num_agents_{args.num_agents}_seed_{args.seed}.json"
+            #network_file_path_start = f"./data/{args.network_type}_network_num_agents_{args.num_agents}_seed_{args.seed}_start.json"
+            #network_file_path_end = f"./data/{args.network_type}_network_num_agents_{args.num_agents}_seed_{args.seed}_end.json"
+            network_file_path_start = f"./data/network_structures_0.json"
+            network_file_path_end = f"./data/network_structures_4.json"
             agent_interaction_data_file_path = os.path.join(exp_path, "agents_interaction_data.json")
             output_file_path = os.path.join(exp_path, "opinion_dynamics.gif")
             # print(output_file_path)
@@ -78,11 +81,11 @@ for args.network_type in ["scale_free"]:
 
             # origin = True
             step = 0
-            visulize_opinions(network_file_path, agent_interaction_data_file_path, exp_path, args.recommendation, args.network_type,
+            visulize_opinions(network_file_path_start, agent_interaction_data_file_path, exp_path, args.recommendation, args.network_type,
                               args.seed, show_label, step)
             # origin = False
-            step = 30
-            visulize_opinions(network_file_path, agent_interaction_data_file_path, exp_path, args.recommendation, args.network_type,
+            step = 5
+            visulize_opinions(network_file_path_end, agent_interaction_data_file_path, exp_path, args.recommendation, args.network_type,
                               args.seed, show_label, step)
 
 

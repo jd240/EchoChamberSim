@@ -30,8 +30,8 @@ from scipy.stats import pearsonr
 
 client = openai.Client(
     # This is the default and can be omitted
-    api_key="xxxx",
-    base_url="xxx"
+    api_key="",
+    #base_url="xxx"
 )
 
 

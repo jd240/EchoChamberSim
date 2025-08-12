@@ -30,7 +30,7 @@ import seaborn as sns
 from scipy.stats import pearsonr
 
 
-client = openai.Client(api_key="xxx")
+client = openai.Client(api_key="")
 
 
 def getUniformDistribution(part_left, part_right):

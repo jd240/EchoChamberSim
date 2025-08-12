@@ -82,8 +82,9 @@ class World(mesa.Model):
                 data = json.load(json_file)
             beliefs = {key: int(value * 2) for key, value in data.get('opinions', {}).items()}
         else:
-            beliefs = self.generate_balanced_beliefs(self.num_agents)
-            random.shuffle(beliefs)
+            beliefs_list = self.generate_balanced_beliefs(self.num_agents)
+            random.shuffle(beliefs_list)
+            beliefs = {str(i): belief for i, belief in enumerate(beliefs_list)}
 
         if os.path.exists(backgrounds_file):
             self.backgrounds = self.load_backgrounds(backgrounds_file)
@@ -223,6 +224,7 @@ class World(mesa.Model):
                 total_similarity += similarity
                 total_connections += 1
 
+        print(total_connections)
         if total_connections == 0:
             return 0
 
@@ -271,8 +273,40 @@ class World(mesa.Model):
     def generate_gender(self):
         genders = ['male', 'female']
         return random.choice(genders)
+    
+    def rewire_network(self, threshold=2):
 
-    def save_network_structure(self):
+        to_remove = []
+        to_add = []
+
+        for agent in self.schedule.agents:
+            agent_id = agent.unique_id
+            current_belief = agent.belief
+            neighbors = list(self.G.neighbors(agent_id))
+
+            # Sever ties with dissimilar neighbors
+            for neighbor_id in neighbors:
+                neighbor = self.schedule._agents[neighbor_id]
+                if abs(current_belief - neighbor.belief) > threshold:
+                    to_remove.append((agent_id, neighbor_id))
+
+            # Seek new ties to similar but unconnected agents
+            potential_new = [other for other in self.schedule.agents
+                            if other.unique_id != agent_id
+                            and not self.G.has_edge(agent_id, other.unique_id)
+                            and abs(current_belief - other.belief) <= threshold]
+
+            if potential_new:
+                new_friend = random.choice(potential_new)
+                to_add.append((agent_id, new_friend.unique_id))
+
+        # Apply edge removals and additions
+        self.G.remove_edges_from(to_remove)
+        self.G.add_edges_from(to_add)
+
+        self.grid.G = self.G
+
+    def save_network_structure(self, step):
         clustering_coefficient = nx.average_clustering(self.G)
         avg_path_length = nx.average_shortest_path_length(self.G) if nx.is_connected(self.G) else None
         density = nx.density(self.G)
@@ -287,17 +321,18 @@ class World(mesa.Model):
             "diameter": diameter
         }
 
-        file_path = os.path.join(self.run_dir, "network_structure.json")
-        with open(file_path, "w") as file:
+        json_filename = f"network_structures_{step}.json"
+        json_path = os.path.join(self.run_dir, json_filename)
+        with open(json_path, "w") as file:
             json.dump(network_data, file, indent=4)
 
         plt.figure(figsize=(8, 8))
         nx.draw(self.G, with_labels=True, node_color='skyblue', node_size=500, edge_color='gray', font_size=10)
-        plt.title(f"Network Structure for {self.name}")
-        plt_path = os.path.join(self.run_dir, "network_structure.png")
-        plt.savefig(plt_path)
+        plt.title(f"Network Structure for {self.name} at Step {step}")
+        png_filename = f"network_structure_{step}.png"
+        png_path = os.path.join(self.run_dir, png_filename)
+        plt.savefig(png_path)
         plt.close()
-
     def save_agents_data(self, file_path):
         agents_data = {}
 
@@ -392,19 +427,24 @@ class World(mesa.Model):
 
         self.datacollector.collect(self)
         self.current_date += timedelta(days=1)
-
+        #self.rewire_network(threshold=2)
         agents_file_path = os.path.join(self.run_dir, f"agents_interaction_data.json")
         self.save_agents_data(agents_file_path)
 
         self.save_model_data()
-
 
     def run_model(self, step_count):
         for _ in tqdm(range(step_count), desc="Running Model"):
             self.step()
             print(
                 f"Current date: {self.current_date}, Polarization: {self.compute_polarization()}, Echo Chamber Effect: {self.compute_echo_chamber_effect()}")
-
+            if self.schedule.time == round(step_count / 2):
+                print("rewiring")
+                self.rewire_network(threshold=4)
+                self.save_network_structure(step_count - 1)   
+            elif self.schedule.time == 1:
+                print("init graph")
+                self.save_network_structure(0)      
         self.save_checkpoint(os.path.join(self.run_dir, f"{self.name}_checkpoint.pkl"))
         agents_file_path = os.path.join(self.run_dir, "agents_data.json")
         self.save_agents_data(agents_file_path)
